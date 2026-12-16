@@ -76,32 +76,39 @@
 use std::{env, fs, process};
 use std::error::Error;
 
-use minigrep::search;
+use minigrep::{search, search_case_insensitive};
 
 // Configuration
 struct Config {
     query: String,
     file_path: String,
+    ignore_case: bool,
 }
 
+// Configuration initialization
 impl Config {
     fn build(args: &[String]) -> Result<Self, &'static str> {
         if args.len() < 3 {
-            return Err("Missing required arguments");
+            return Err("Usage: minigrep <query> <file_path>");
         }
 
         Ok(Self {
             query: args[1].clone(),
             file_path: args[2].clone(),
+            ignore_case: env::var("IGNORE_CASE").is_ok(),
         })
     }
 }
 
-// Application execution
+// Application workflow
 fn run(config: Config) -> Result<(), Box<dyn Error>> {
     let text = fs::read_to_string(&config.file_path)?;
 
-    let matches = search(&config.query, &text);
+    let matches = if config.ignore_case {
+        search_case_insensitive(&config.query, &text)
+    } else {
+        search(&config.query, &text)
+    };
 
     for line in matches {
         println!("{line}");
@@ -115,12 +122,12 @@ fn main() {
     let args: Vec<String> = env::args().collect();
 
     let config = Config::build(&args).unwrap_or_else(|err| {
-        eprintln!("Configuration error: {err}");
+        eprintln!("{err}");
         process::exit(1);
     });
 
     if let Err(err) = run(config) {
-        eprintln!("Application error: {err}");
+        eprintln!("Application failed: {err}");
         process::exit(1);
     }
 }
