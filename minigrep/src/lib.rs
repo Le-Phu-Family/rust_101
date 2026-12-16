@@ -1,5 +1,22 @@
 // Case-sensitive search
 pub fn search<'a>(query: &str, contents: &'a str) -> Vec<&'a str> {
+    contents
+        .lines()
+        .filter(|line| line.contains(query))
+        .collect()
+}
+
+// Case-insensitive search
+pub fn search_case_insensitive<'a>( query: &str, contents: &'a str ) -> Vec<&'a str> {
+
+    contents
+            .lines()
+            .filter(|line| line.to_lowercase().contains(query.to_lowercase().as_str()))
+            .collect()
+}
+/* 
+// Case-sensitive search
+pub fn search<'a>(query: &str, contents: &'a str) -> Vec<&'a str> {
     let mut matches = Vec::new();
 
     for line in contents.lines() {
@@ -27,6 +44,7 @@ pub fn search_case_insensitive<'a>(
 
     matches
 }
+*/
 
 // Unit testing
 #[cfg(test)]
