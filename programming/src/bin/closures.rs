@@ -172,19 +172,102 @@ fn main() {
 
 
 // ===== Iterations =====
+/*
+Có ba thành phần quan trọng:
+type Item	Kiểu dữ liệu của mỗi phần tử iterator tạo ra
+&mut self	Iterator cần thay đổi trạng thái nội bộ
+Option<Self::Item>	Trả về Some(item) hoặc None
+*/
+
+/*
+- iter() - trả về iterator tham chiếu đến các phần tử
+- iter_mut() - trả về iterator tham chiếu mutable đến các phần tử
+- into_iter() - trả về iterator sở hữu các phần tử, tiêu thụ bộ sưu tập và trả về các phần tử
+*/
+
+
+
+
+// fn main() {
+//     // let data = vec![( || (0..=10).collect::<Vec<i32>>())()];
+//     let data = (0..=10).collect::<Vec<i32>>();
+//     // println!("{:?}", data);
+
+
+//     let result: Vec<_> = data.iter()
+//         .filter(|x| *x % 2 == 0)
+//         .map(|x| x * x)
+//         .filter(|x: &i32| *x < 50)
+//         // .take_while(|x: &i32| *x < 50)
+//         .collect();
+//     println!("{:?}", result);
+// }
+
+
+// fn main() {
+//     let numbers = vec![10, 20, 30];
+
+//     let mut iter = numbers.iter();
+
+//     println!("{:?}", iter.next()); // Some(10)
+//     println!("{:?}", iter.next()); // Some(20)
+//     println!("{:?}", iter.next()); // Some(30)
+//     println!("{:?}", iter.next()); // None
+    
+// }
+
+// fn main() {
+//     let numbers = vec![1, 2, 3, 4, 5, 6];
+
+//     // Bình phương các số 
+//     let r1 = numbers.iter()
+//         .map(|&x: &i32| x.pow(2))
+//         .collect::<Vec<i32>>();
+//     println!("{:?}", r1); // Output: [1, 4, 9, 16, 25]
+
+//     // Lọc và tính tổng các số chẵn
+//     let r2 = numbers.iter()
+//         .filter(|&&x: &&i32| x % 2 == 0)
+//         .sum::<i32>();
+//     println!("{:?}", r2); // Output: 12
+// }
+
+fn second_largest(numbers: &[i32]) -> Option<i32> {
+    let largest = numbers.iter().copied().max()?;
+
+    numbers
+        .iter()
+        .copied()
+        .filter(|&x| x < largest)
+        .max()
+}
 
 fn main() {
-    // let data = vec![( || (0..=10).collect::<Vec<i32>>())()];
-    let data = (0..=10).collect::<Vec<i32>>();
-    // println!("{:?}", data);
+    let numbers = vec![12, 45, 89, 89, 23];
 
+    match second_largest(&numbers) {
+        Some(value) => println!("Second largest: {value}"),
+        None => println!("No second largest number"),
+    }
 
-    let result: Vec<_> = data.iter()
-        .filter(|x| *x % 2 == 0)
-        .map(|x| x * x)
-        .filter(|x: &i32| *x < 50)
-        // .take_while(|x: &i32| *x < 50)
+    // chuyển đổi từ Vec<String> sang Vec<i32> với filter_map
+    let numbers2 = vec!["12", "abc", "30"];
+
+    let parsed_numbers: Vec<_> = numbers2
+        .iter()
+        .filter_map(|s| s.parse::<i32>().ok())
         .collect();
-    println!("{:?}", result);
+
+    println!("Parsed numbers: {:?}", parsed_numbers);
+
+    let numbers3 = vec![10, 20, 30];
+
+    let r4: Vec<i32> = numbers3.iter()
+        .scan(0 ,|acc, &x| {
+            *acc += x;
+            Some(*acc)
+        })
+        .collect();
+    println!("Running sum: {:?}", r4);
 }
 

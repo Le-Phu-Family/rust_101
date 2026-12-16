@@ -5,6 +5,8 @@ fn main() {
     thread::spawn(|| {
         for i in 1..10 {
             println!("hi number {} from the spawned thread!", i);
+            let id = thread::current().id();
+            println!("from thread id: {:?}", id);
             thread::sleep(Duration::from_millis(1));
         }
     });
