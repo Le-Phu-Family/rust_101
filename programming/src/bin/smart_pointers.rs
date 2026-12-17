@@ -73,6 +73,8 @@ fn main() {
 
 // =======================
 // === Cell<T>, RefCell<T>, OnceCell<T> ===
+// =======================
+
 /* 
 use std::cell::Cell;
 
@@ -145,6 +147,7 @@ fn main() {
 
 // OnceCell<T> - dùng để lưu trữ dữ liệu mà cho phép chỉ 1 lần ghi và nhiều lần đọc.
 // phù hợp khi khởi tại cấu hình dự án như ví dụ sau (khởi tạo 1 lần và đọc nhiều lần)
+/* 
 #![allow(unused_variables)]
 #![allow(dead_code)]
 
@@ -195,5 +198,127 @@ fn main() {
         }); }
     )
 }
+*/
 
 
+// =======================
+// === Mutex<T>, RwLock<T> and OnceLock<T> ===
+// =======================
+
+/*
+    Mutex<T> - là một cấu trúc dữ liệu cho phép truy cập đồng bộ (synchronized) đến dữ liệu chia sẻ giữa các thread.
+    RwLock<T> - là một cấu trúc dữ liệu cho phép truy cập đọc (read) đồng thời từ nhiều thread, nhưng chỉ cho phép truy cập ghi (write) từ một thread tại một thời điểm.
+    OnceLock<T> - là một cấu trúc dữ liệu cho phép thiết lập giá trị một lần duy nhất, sau đó chỉ có thể đọc.
+    */
+/* 
+#![allow(unused_variables)]
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+fn main() {
+    let counter: Arc<Mutex<i32>> = Arc::new(Mutex::new(0));
+    let mut handles: Vec<thread::JoinHandle<()>> = vec![];
+
+    for c in 0..5 {
+        let cloned_counter = Arc::clone(&counter);
+
+        let handle = thread::spawn(move || {
+            let mut num = cloned_counter.lock().unwrap();
+            print!("{:?}: {} -> ", thread::current().id(), *num);
+            *num += 1;
+            thread::sleep(std::time::Duration::from_millis(500));
+            println!("{}", *num);
+
+        });
+
+        handles.push(handle);
+    }
+
+    for handle in handles {
+        handle.join().unwrap();
+    }
+
+    println!("final counter: {}", *counter.lock().unwrap());
+}
+*/
+/* 
+use std::sync::{Arc, RwLock};
+use std::thread;
+
+fn main() {
+    let data = Arc::new(RwLock::new(vec![2024, 2025, 2026]));
+    let mut handles: Vec<thread::JoinHandle<()>> = vec![];
+
+    for _ in 0..2 {
+        let write_data = Arc::clone(&data);
+        let handle = thread::spawn(move || {
+            let new = *write_data.read().unwrap().last().unwrap() + 1;
+            let mut write_guard = write_data.write().unwrap(); // .write() sẽ block các thread khác đang đọc dữ liệu, và chỉ cho phép thread hiện tại ghi dữ liệu
+            write_guard.push(new);
+            thread::sleep(std::time::Duration::from_millis(500));
+            println!("Write data: {:?}", *write_guard);
+        });
+        handles.push(handle);
+    }
+
+    for _ in 0..5 {
+        let read_data = Arc::clone(&data);
+        let handle = thread::spawn(move || {
+            // .read() cho phép nhiều thread đọc dữ liệu cùng lúc 
+            let read_guard = read_data.read().unwrap();
+            thread::sleep(std::time::Duration::from_millis(500));
+            println!("Read data: {:?}", *read_guard);
+        });
+        handles.push(handle);
+    }
+
+    for handle in handles {
+        handle.join().unwrap();
+    }
+
+}
+*/
+
+
+
+use std::sync::OnceLock;
+use std::thread;
+
+struct BigData {
+    data: Vec<i64>,
+}
+
+impl BigData {
+    fn new() -> Self {
+        // Simulate an expensive initialization
+        println!("Initializing BigData...");
+        println!("Thread ID: {:?}", thread::current().id());
+        BigData {
+            data: {
+                thread::sleep(std::time::Duration::from_secs(2));
+                vec![0; 1_000_000]
+            }
+        }
+    }
+}
+
+fn get_global_bigdata() -> &'static BigData {
+    static BIG_DATA: OnceLock<BigData> = OnceLock::new();
+    BIG_DATA.get_or_init(|| BigData::new())
+}
+
+fn main () {
+    let mut handles = vec![];
+
+    for _ in 0..5 {
+        let handle = thread::spawn(|| {
+            let big_data = get_global_bigdata();
+            println!("Thread ID: {:?}, BigData length: {}", thread::current().id(), big_data.data.len());
+        });
+        handles.push(handle);
+    }
+
+    for handle in handles {
+        handle.join().unwrap();
+    }
+}
